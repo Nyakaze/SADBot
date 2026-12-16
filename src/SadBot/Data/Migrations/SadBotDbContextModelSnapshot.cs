@@ -158,6 +158,22 @@ namespace SadBot.Data.Migrations
 
                     b.ToTable("Celebrations");
                 });
+
+            modelBuilder.Entity("SadBot.Data.MinecraftBoardMessage", b =>
+                {
+                    b.Property<long>("GuildId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ChannelId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("MessageId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("GuildId");
+
+                    b.ToTable("MinecraftBoardMessages");
+                });
 #pragma warning restore 612, 618
         }
     }

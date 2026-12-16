@@ -11,6 +11,10 @@ services:
     environment:
       Discord__Token: ${DISCORD_TOKEN:?Set DISCORD_TOKEN in .env}
       Gifs__GiphyApiKey: ${GIPHY_API_KEY:-}
+      Minecraft__Address: ${MINECRAFT_ADDRESS:-}
+      Minecraft__Port: ${MINECRAFT_PORT:-25565}
+      Minecraft__RconPort: ${RCON_PORT:-25575}
+      Minecraft__RconPassword: ${RCON_PASSWORD:-}
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=sadbot;Username=sadbot;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       Logging__Console__FormatterName: json
       TZ: UTC

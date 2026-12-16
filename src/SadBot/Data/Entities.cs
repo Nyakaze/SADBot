@@ -67,3 +67,12 @@ public sealed class BoardMessage
 
     public int Page { get; set; }
 }
+
+public sealed class MinecraftBoardMessage
+{
+    public ulong GuildId { get; set; }
+
+    public ulong ChannelId { get; set; }
+
+    public ulong MessageId { get; set; }
+}

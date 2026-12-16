@@ -2,6 +2,8 @@
 
 A Discord bot built on [Crovus](https://github.com/Nyakaze/Crovus). It currently handles birthdays: members save their birthday with a timezone, and on the day the bot pings them, gives them a **Birthday** role and posts a random birthday GIF. The message is deleted and the role removed after 24 hours. You can also post a live birthday list that updates itself.
 
+It can also post a live Minecraft board with the server IP, the modpack, who is online, and the top 10 for playtime and deaths.
+
 ## Commands
 
 | Command | Who | What it does |
@@ -17,6 +19,7 @@ A Discord bot built on [Crovus](https://github.com/Nyakaze/Crovus). It currently
 | `/birthday-admin message` | Manage Server | Set the announcement text with `{user}`, `{name}` and `{age}`. Leave it empty to reset |
 | `/birthday-admin board` / `board-remove` | Manage Server | Post or delete the live birthday list |
 | `/birthday-admin settings` / `test` | Manage Server | Show the settings or preview an announcement |
+| `/minecraft board` / `board-remove` | Manage Server | Post or delete the live Minecraft board |
 
 ## Discord setup
 
@@ -34,9 +37,23 @@ Every push to `main` builds the image `ghcr.io/nyakaze/sadbot:latest` with GitHu
    - `DISCORD_TOKEN` is required.
    - `POSTGRES_PASSWORD` is required. Choose a long random value and never change it after the first start.
    - `GIPHY_API_KEY` is optional but recommended.
+   - The Minecraft variables are optional, see [Minecraft board](#minecraft-board).
 4. Deploy. Database migrations run automatically, and the data lives in the `postgres-data` volume.
 
 To update, push to `main`, wait for the workflow, then redeploy the project in Docker Manager. `pull_policy: always` makes it fetch the new image.
+
+## Minecraft board
+
+| Variable | What it is |
+| --- | --- |
+| `MINECRAFT_ADDRESS` | The address players join with. The board is off until this is set |
+| `MINECRAFT_PORT` | The game port, `25565` by default. Hosts like DatHost use a different one, even if players join without a port |
+| `RCON_PORT` | The RCON port, `25575` by default |
+| `RCON_PASSWORD` | The RCON password. Without it, playtime and deaths stay empty |
+
+Playtime and deaths come from the `/leaderboard` command of the FTB Essentials mod. Players refresh every minute, the rankings every 10 minutes. When the server is offline, the board says so and keeps the last rankings.
+
+RCON is not encrypted, so use a password you don't use anywhere else. The modpack name and link are in `appsettings.json`.
 
 ## Running from source
 

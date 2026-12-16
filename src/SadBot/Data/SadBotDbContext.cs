@@ -12,6 +12,8 @@ public sealed class SadBotDbContext(DbContextOptions<SadBotDbContext> options) :
 
     public DbSet<BoardMessage> BoardMessages => Set<BoardMessage>();
 
+    public DbSet<MinecraftBoardMessage> MinecraftBoardMessages => Set<MinecraftBoardMessage>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Properties<ulong>().HaveConversion<long>();
@@ -43,6 +45,12 @@ public sealed class SadBotDbContext(DbContextOptions<SadBotDbContext> options) :
         modelBuilder.Entity<BoardMessage>(board =>
         {
             board.HasIndex(entity => new { entity.GuildId, entity.Page }).IsUnique();
+        });
+
+        modelBuilder.Entity<MinecraftBoardMessage>(board =>
+        {
+            board.HasKey(entity => entity.GuildId);
+            board.Property(entity => entity.GuildId).ValueGeneratedNever();
         });
     }
 }
