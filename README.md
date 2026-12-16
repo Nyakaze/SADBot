@@ -53,7 +53,7 @@ To update, push to `main`, wait for the workflow, then redeploy the project in D
 
 Playtime and deaths come from the `/leaderboard` command of the FTB Essentials mod. Players refresh every minute, the rankings every 10 minutes. When the server is offline, the board says so and keeps the last rankings.
 
-RCON is not encrypted, so use a password you don't use anywhere else. The modpack name and link are in `appsettings.json`.
+RCON is not encrypted, so use a password you don't use anywhere else. The modpack name, link and logo are in `appsettings.json`.
 
 ## Running from source
 

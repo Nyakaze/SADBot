@@ -153,13 +153,15 @@ public sealed class MinecraftTests
             new MinecraftSnapshot(true, new MinecraftStatus(3, 20, ["Alex_", "Steve"], "8.7"),
                 LeaderboardParser.Parse(Playtime), LeaderboardParser.Parse(Deaths)), MinecraftSettings(), Now);
 
-        Assert.Contains("Online", embed.Description);
+        Assert.Equal("All the Mods 10", embed.Title);
+        Assert.Equal("https://example.test/logo.png", embed.Thumbnail?.Url);
+        Assert.Equal("🟢 **Online**\n3/20 - Alex\\_, Steve, +1 more", embed.Description);
         Assert.Equal("`mc.example.test`", Field(embed, "Server IP"));
-        Assert.Contains("8.7", Field(embed, "Modpack"));
-        Assert.Contains("https://www.curseforge.com/minecraft/modpacks/all-the-mods-10", Field(embed, "Modpack"));
-        Assert.Equal(@"**3/20** · Alex\_, Steve, +1 more", Field(embed, "Players"));
-        Assert.Equal("🥇 Steve · **1.23 d**\n🥈 Alex\\_ · **9.50 h**", Field(embed, "⏱️ Most playtime"));
-        Assert.StartsWith("🥇 Alex\\_ · **1,025**", Field(embed, "💀 Most deaths"));
+        Assert.Equal("[8.7 - CurseForge](https://www.curseforge.com/minecraft/modpacks/all-the-mods-10)",
+            Field(embed, "Modpack version"));
+        Assert.Equal(["🥇 Steve - **29.5 h**", "🥈 Alex\\_ - **9.5 h**"], Rows(embed, "⏱️ Most playtime"));
+        Assert.Equal("🥇 Alex\\_ - **1,025**", Rows(embed, "💀 Most deaths")[0]);
+        Assert.DoesNotContain(embed.Fields, field => field.Value.Contains('·'));
     }
 
     [Fact]
@@ -167,9 +169,9 @@ public sealed class MinecraftTests
     {
         var embed = MinecraftBoardRenderer.Render(MinecraftSnapshot.Empty, MinecraftSettings(), Now);
 
-        Assert.Contains("Offline", embed.Description);
-        Assert.Equal("–", Field(embed, "Players"));
-        Assert.Equal("No data yet", Field(embed, "💀 Most deaths"));
+        Assert.Equal("🔴 **Offline**", embed.Description);
+        Assert.StartsWith("[CurseForge]", Field(embed, "Modpack version"));
+        Assert.Equal(["No data yet"], Rows(embed, "💀 Most deaths"));
     }
 
     [Fact]
@@ -180,11 +182,34 @@ public sealed class MinecraftTests
         var embed = MinecraftBoardRenderer.Render(MinecraftSnapshot.Empty with { Deaths = entries },
             MinecraftSettings(), Now);
 
-        var lines = Field(embed, "💀 Most deaths").Split('\n');
+        var rows = Rows(embed, "💀 Most deaths");
 
-        Assert.Equal(10, lines.Length);
-        Assert.Equal("`10.` P10 · **1**", lines[9]);
+        Assert.Equal(10, rows.Length);
+        Assert.Equal(@"10\. P10 - **1**", rows[9]);
     }
+
+    [Fact]
+    public void FullRankingsWithLongNamesFitDiscordLimits()
+    {
+        var entries = Enumerable.Repeat(new LeaderboardEntry(new string('_', 40), "364.99 d"), 20).ToArray();
+
+        var embed = MinecraftBoardRenderer.Render(MinecraftSnapshot.Empty with { Playtime = entries, Deaths = entries },
+            MinecraftSettings(), Now);
+
+        Assert.Equal(10, Rows(embed, "⏱️ Most playtime").Length);
+    }
+
+    [Theory]
+    [InlineData("0.64 d", "15.4 h")]
+    [InlineData("1.00 y", "8,760.0 h")]
+    [InlineData("8.15 h", "8.2 h")]
+    [InlineData("2.55 h", "2.6 h")]
+    [InlineData("30.00 m", "0.5 h")]
+    [InlineData("1.63 m", "<0.1 h")]
+    [InlineData("10.350000000000001 s", "<0.1 h")]
+    [InlineData("soon", "soon")]
+    public void ShowsPlaytimeInHoursOnly(string value, string expected) =>
+        Assert.Equal(expected, MinecraftBoardRenderer.FormatHours(value));
 
     [Fact]
     public void CommandDefinitionPassesCrovusValidation() =>
@@ -193,11 +218,16 @@ public sealed class MinecraftTests
     private static MinecraftOptions MinecraftSettings() => new()
     {
         Address = "mc.example.test",
+        ModpackName = "All the Mods 10",
+        ModpackLogoUrl = "https://example.test/logo.png",
         ModpackUrl = "https://www.curseforge.com/minecraft/modpacks/all-the-mods-10"
     };
 
     private static string Field(Crovus.Models.DiscordEmbed embed, string name) =>
         embed.Fields.Single(field => field.Name == name).Value;
+
+    private static string[] Rows(Crovus.Models.DiscordEmbed embed, string name) =>
+        Field(embed, name).TrimStart('\u200b', '\n').Split("\n\n");
 
     private static string Reply(string command) => command switch
     {

@@ -16,6 +16,8 @@ public sealed class MinecraftOptions
 
     public string ModpackUrl { get; set; } = "https://www.curseforge.com/minecraft";
 
+    public string? ModpackLogoUrl { get; set; }
+
     public bool IsConfigured => !string.IsNullOrWhiteSpace(Address);
 
     public bool HasRcon => !string.IsNullOrWhiteSpace(RconPassword);
