@@ -23,6 +23,7 @@ It can also post a live Minecraft board with the server IP, the modpack, who is 
 | `/birthday-admin settings` / `test` | Manage Server | Show the settings or preview an announcement |
 | `/event-reminder add` | Manage Server | Ping everyone signed up for a Discord event before it starts, see [Event reminders](#event-reminders) |
 | `/event-reminder list` / `remove` | Manage Server | Show or delete event reminders |
+| `/event-reminder preview` | Manage Server | Show a reminder as it will be posted, only visible to you |
 | `/minecraft board` / `board-remove` | Manage Server | Post or delete the live Minecraft board |
 
 ## Discord setup

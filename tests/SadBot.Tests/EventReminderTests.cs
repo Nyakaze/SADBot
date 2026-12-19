@@ -196,6 +196,30 @@ public sealed class EventReminderCommandTests
         Assert.False(EventReminderCommands.TryParseMinutes(input, out _));
 
     [Fact]
+    public void PreviewShowsTheRealMessageWithoutPinging()
+    {
+        var preview = EventReminderCommands.BuildPreview(Reminder(), Next, [1, 2]);
+
+        Assert.Equal("<@1> <@2> 30 Minutes until our weekly Gold Saucer Walk!", preview.Content);
+        Assert.Equal(DiscordAllowedMentions.None, preview.AllowedMentions);
+        Assert.Equal("<t:1797881100:F> (30 min before)\n<t:1797882600:F> (5 min before)",
+            preview.Embeds![0].Fields[0].Value);
+    }
+
+    [Fact]
+    public void PreviewWorksWithoutSignUps() =>
+        Assert.Equal("@people 30 Minutes until our weekly Gold Saucer Walk!",
+            EventReminderCommands.BuildPreview(Reminder(), Next, []).Content);
+
+    private static Occurrence Next { get; } = new(1, DateTimeOffset.FromUnixTimeSeconds(1797882900));
+
+    private static EventReminder Reminder() => new()
+    {
+        Id = 1, EventName = "Gold Saucer Walk", ChannelId = 3, MinutesBefore = [30, 5],
+        Message = "{people} {time} Minutes until our weekly Gold Saucer Walk!"
+    };
+
+    [Fact]
     public void CommandDefinitionPassesCrovusValidation() =>
         Assert.Equal("event-reminder",
             new EventReminderCommands(null!, null!, null!, TimeProvider.System).Command.Build().Name);

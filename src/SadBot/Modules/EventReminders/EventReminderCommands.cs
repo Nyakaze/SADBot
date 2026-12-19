@@ -25,6 +25,7 @@ public sealed partial class EventReminderCommands(
     private const string Before = "before";
     private const string Message = "message";
     private const string Reminder = "reminder";
+    private const string UnknownReminder = "I don't know that reminder. Pick one from the suggestions.";
 
     public SlashCommandFactory Command { get; } = SlashCommandFactory.Slash("event-reminder",
             "Ping everyone signed up for an event before it starts")
@@ -40,6 +41,9 @@ public sealed partial class EventReminderCommands(
             .AddOption(CommandOptionFactory.Text(Message, "e.g. {people} Gold Saucer Walk in {time}mins!").AsRequired()
                 .WithLength(1, ReminderMessage.MaxTemplateLength)))
         .AddSubCommand("list", "Show every event reminder")
+        .AddSubCommand("preview", "See how a reminder will look (only visible to you)", sub => sub
+            .AddOption(CommandOptionFactory.Text(Reminder, "The reminder to preview").AsRequired()
+                .WithAutocomplete()))
         .AddSubCommand("remove", "Remove an event reminder", sub => sub
             .AddOption(CommandOptionFactory.Text(Reminder, "The reminder to remove").AsRequired()
                 .WithAutocomplete()));
@@ -57,6 +61,7 @@ public sealed partial class EventReminderCommands(
         {
             "add" => AddAsync(interaction, guildId, cancellationToken),
             "list" => ListAsync(interaction, guildId, cancellationToken),
+            "preview" => PreviewAsync(interaction, guildId, cancellationToken),
             "remove" => RemoveAsync(interaction, guildId, cancellationToken),
             _ => client.ReplyAsync(interaction, "Unknown command.", cancellationToken)
         };
@@ -101,6 +106,34 @@ public sealed partial class EventReminderCommands(
         minutes = minutes.Distinct().OrderDescending().ToList();
 
         return minutes.Count is > 0 and <= MaxTimes;
+    }
+
+    public static InteractionMessageRequest BuildPreview(EventReminder reminder, Occurrence next,
+        IReadOnlyList<ulong> people)
+    {
+        var minutes = reminder.MinutesBefore.Max();
+        var messages = ReminderMessage.Build(reminder.Message, people, minutes);
+
+        var description = messages.Count switch
+        {
+            0 => "Nobody is signed up for the next date yet, so nothing would be posted.",
+            1 => "Nobody was pinged.",
+            _ => $"Nobody was pinged. This is the first of {messages.Count} messages, one can't hold everyone."
+        };
+
+        var embed = EmbedFactory.Create()
+            .WithTitle($"👀 Preview of reminder #{reminder.Id}")
+            .WithColor(Color)
+            .WithDescription(description)
+            .AddField("Next posts", string.Join('\n', reminder.MinutesBefore.OrderDescending().Select(before =>
+                $"<t:{next.Start.AddMinutes(-before).ToUnixTimeSeconds()}:F> ({before} min before)")))
+            .AddField("Channel", $"<#{reminder.ChannelId}>", true)
+            .AddField("Signed up now", people.Count.ToString(CultureInfo.InvariantCulture), true)
+            .Build();
+
+        return new InteractionMessageRequest(
+            messages.Count > 0 ? messages[0].Content : ReminderMessage.Preview(reminder.Message, minutes),
+            [embed], AllowedMentions: DiscordAllowedMentions.None);
     }
 
     private async Task AddAsync(DiscordInteraction interaction, ulong guildId, CancellationToken cancellationToken)
@@ -204,11 +237,42 @@ public sealed partial class EventReminderCommands(
         await client.ReplyAsync(interaction, [embed.Build()], cancellationToken);
     }
 
+    private async Task PreviewAsync(DiscordInteraction interaction, ulong guildId, CancellationToken cancellationToken)
+    {
+        await client.Interactions.DeferAsync(interaction, ephemeral: true, cancellationToken);
+
+        var reminder = TryGetReminderId(interaction, out var id)
+            ? (await LoadAsync(guildId, cancellationToken)).Find(entry => entry.Id == id)
+            : null;
+
+        if (reminder is null)
+        {
+            await client.EditReplyAsync(interaction, UnknownReminder, cancellationToken);
+            return;
+        }
+
+        var scheduled = (await events.ListAsync(guildId, cancellationToken))
+            .FirstOrDefault(entry => entry.Id == reminder.EventId);
+
+        if (scheduled is null || EventSchedule.Next(scheduled, time.GetUtcNow()) is not { } next)
+        {
+            await client.EditReplyAsync(interaction,
+                "That event has no later date, or I can't see it anymore, so nothing will be posted.",
+                cancellationToken);
+            return;
+        }
+
+        var people = await events.SignUpsAsync(scheduled, next, cancellationToken);
+
+        await client.Interactions.EditResponseAsync(interaction, BuildPreview(reminder, next, people),
+            cancellationToken);
+    }
+
     private async Task RemoveAsync(DiscordInteraction interaction, ulong guildId, CancellationToken cancellationToken)
     {
         var removed = 0;
 
-        if (int.TryParse(interaction.GetString(Reminder)?.Trim().TrimStart('#'), out var id))
+        if (TryGetReminderId(interaction, out var id))
         {
             await using var db = await contexts.CreateDbContextAsync(cancellationToken);
 
@@ -217,9 +281,11 @@ public sealed partial class EventReminderCommands(
         }
 
         await client.ReplyAsync(interaction,
-            removed > 0 ? $"Removed reminder #{id}." : "I don't know that reminder. Pick one from the suggestions.",
-            cancellationToken);
+            removed > 0 ? $"Removed reminder #{id}." : UnknownReminder, cancellationToken);
     }
+
+    private static bool TryGetReminderId(DiscordInteraction interaction, out int id) =>
+        int.TryParse(interaction.GetString(Reminder)?.Trim().TrimStart('#'), out id);
 
     private async Task<DiscordApplicationCommandChoice[]> SuggestEventsAsync(ulong guildId, string query,
         CancellationToken cancellationToken)
