@@ -1,10 +1,11 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Crovus.Factory;
 using Crovus.Models;
 
 namespace SadBot.Modules.EventReminders;
 
-public static class ReminderMessage
+public static partial class ReminderMessage
 {
     public const int MaxTemplateLength = 1000;
 
@@ -34,10 +35,13 @@ public static class ReminderMessage
 
     private static (string Before, string After) Split(string template, int minutes)
     {
-        var text = template.Trim()
+        var text = LineBreakPattern().Replace(template.Trim(), "\n")
             .Replace(Time, minutes.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase);
         var index = text.IndexOf(People, StringComparison.OrdinalIgnoreCase);
 
         return index < 0 ? (string.Empty, $" {text}") : (text[..index], text[(index + People.Length)..]);
     }
+
+    [GeneratedRegex(@" *\\n *")]
+    private static partial Regex LineBreakPattern();
 }

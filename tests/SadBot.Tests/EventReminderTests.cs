@@ -127,6 +127,8 @@ public sealed class ReminderMessageTests
     [InlineData("{people} Gold Saucer Walk in {time}mins!", "<@1> <@2> Gold Saucer Walk in 30mins!")]
     [InlineData("Walk in {time}, {people}!", "Walk in 30, <@1> <@2>!")]
     [InlineData("Walk soon", "<@1> <@2> Walk soon")]
+    [InlineData(@"{people}\n{time} Minutes!", "<@1> <@2>\n30 Minutes!")]
+    [InlineData(@"{people} \n\n {time} Minutes!", "<@1> <@2>\n\n30 Minutes!")]
     public void FillsInPeopleAndTime(string template, string expected) =>
         Assert.Equal(expected, Assert.Single(ReminderMessage.Build(template, [1, 2], 30)).Content);
 

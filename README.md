@@ -53,6 +53,7 @@ To update, push to `main`, wait for the workflow, then redeploy the project in D
 
 - `{people}` becomes a ping for everyone who signed up. Without it, the pings go in front of the text.
 - `{time}` becomes the number of minutes left, without a unit.
+- `\n` starts a new line.
 - `before` takes up to 5 times in minutes. For a different text per time, add another reminder.
 - Repeating events are reminded on every date. Cancelled dates and dates without sign-ups are skipped.
 - The bot needs **View Channel** and **Send Messages** in the target channel, and **View Channel** on the event's voice or stage channel.
