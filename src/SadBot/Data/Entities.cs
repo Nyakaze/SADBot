@@ -76,3 +76,22 @@ public sealed class MinecraftBoardMessage
 
     public ulong MessageId { get; set; }
 }
+
+public sealed class EventReminder
+{
+    public int Id { get; set; }
+
+    public ulong GuildId { get; set; }
+
+    public ulong EventId { get; set; }
+
+    public required string EventName { get; set; }
+
+    public ulong ChannelId { get; set; }
+
+    public required string Message { get; set; }
+
+    public List<int> MinutesBefore { get; set; } = [];
+
+    public DateTimeOffset HandledUntil { get; set; }
+}

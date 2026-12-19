@@ -14,6 +14,8 @@ public sealed class SadBotDbContext(DbContextOptions<SadBotDbContext> options) :
 
     public DbSet<MinecraftBoardMessage> MinecraftBoardMessages => Set<MinecraftBoardMessage>();
 
+    public DbSet<EventReminder> EventReminders => Set<EventReminder>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Properties<ulong>().HaveConversion<long>();
@@ -45,6 +47,13 @@ public sealed class SadBotDbContext(DbContextOptions<SadBotDbContext> options) :
         modelBuilder.Entity<BoardMessage>(board =>
         {
             board.HasIndex(entity => new { entity.GuildId, entity.Page }).IsUnique();
+        });
+
+        modelBuilder.Entity<EventReminder>(reminder =>
+        {
+            reminder.HasIndex(entity => entity.GuildId);
+            reminder.Property(entity => entity.EventName).HasMaxLength(100);
+            reminder.Property(entity => entity.Message).HasMaxLength(1000);
         });
 
         modelBuilder.Entity<MinecraftBoardMessage>(board =>

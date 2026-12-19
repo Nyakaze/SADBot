@@ -7,6 +7,7 @@ using SadBot.Data;
 using SadBot.Discord;
 using SadBot.Gifs;
 using SadBot.Modules.Birthdays;
+using SadBot.Modules.EventReminders;
 using SadBot.Modules.Minecraft;
 using SadBot.Modules.Moderation;
 
@@ -41,6 +42,7 @@ builder.Services.AddHttpClient<IGifProvider, GiphyGifProvider>(http => http.Time
 builder.Services.AddBirthdays();
 builder.Services.AddModeration();
 builder.Services.AddMinecraft();
+builder.Services.AddEventReminders();
 builder.Services.AddHostedService<DiscordBotService>();
 
 builder.Services.AddHealthChecks()

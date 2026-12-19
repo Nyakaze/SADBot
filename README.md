@@ -2,6 +2,8 @@
 
 A Discord bot built on [Crovus](https://github.com/Nyakaze/Crovus). It currently handles birthdays: members save their birthday with a timezone, and on the day the bot pings them, gives them a **Birthday** role and posts a random birthday GIF. The message is deleted and the role removed after 24 hours. You can also post a live birthday list that updates itself.
 
+It can remind everyone signed up for a Discord event shortly before it starts, with your own text.
+
 It can also post a live Minecraft board with the server IP, the modpack, who is online, and the top 10 for playtime and deaths.
 
 ## Commands
@@ -19,6 +21,8 @@ It can also post a live Minecraft board with the server IP, the modpack, who is 
 | `/birthday-admin message` | Manage Server | Set the announcement text with `{user}`, `{name}` and `{age}`. Leave it empty to reset |
 | `/birthday-admin board` / `board-remove` | Manage Server | Post or delete the live birthday list |
 | `/birthday-admin settings` / `test` | Manage Server | Show the settings or preview an announcement |
+| `/event-reminder add` | Manage Server | Ping everyone signed up for a Discord event before it starts, see [Event reminders](#event-reminders) |
+| `/event-reminder list` / `remove` | Manage Server | Show or delete event reminders |
 | `/minecraft board` / `board-remove` | Manage Server | Post or delete the live Minecraft board |
 
 ## Discord setup
@@ -41,6 +45,16 @@ Every push to `main` builds the image `ghcr.io/nyakaze/sadbot:latest` with GitHu
 4. Deploy. Database migrations run automatically, and the data lives in the `postgres-data` volume.
 
 To update, push to `main`, wait for the workflow, then redeploy the project in Docker Manager. `pull_policy: always` makes it fetch the new image.
+
+## Event reminders
+
+`/event-reminder add event:<pick or paste the link> channel:#events before:30, 5 message:{people} Gold Saucer Walk in {time}mins!`
+
+- `{people}` becomes a ping for everyone who signed up. Without it, the pings go in front of the text.
+- `{time}` becomes the number of minutes left, without a unit.
+- `before` takes up to 5 times in minutes. For a different text per time, add another reminder.
+- Repeating events are reminded on every date. Cancelled dates and dates without sign-ups are skipped.
+- The bot needs **View Channel** and **Send Messages** in the target channel, and **View Channel** on the event's voice or stage channel.
 
 ## Minecraft board
 
